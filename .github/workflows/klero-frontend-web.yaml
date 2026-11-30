@@ -20,7 +20,7 @@ on:
         type: string
 
 env:
-  COMMIT_ID: 27d85bbee166660b3b652471c5e304019071ed24  # paste target commit SHA from klero-frontend here, or pass via workflow_dispatch input
+  COMMIT_ID: 1237f35e3804ae4c0e55542b52d8a9f69d2abe90  # paste target commit SHA from klero-frontend here, or pass via workflow_dispatch input
   REPO: klero-organization/klero-frontend
   SVC: klero-frontend-web
   CHART: klero-frontend-web
