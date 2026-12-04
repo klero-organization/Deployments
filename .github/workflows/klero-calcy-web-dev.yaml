@@ -14,7 +14,7 @@ on:
 
 env:
   # Target commit ID from klero-frontend (leave blank for latest HEAD)
-  COMMIT_ID: ead042c11eacd850979b6cbbd1f685662e223b99
+  COMMIT_ID: 440c8cde55f24c07e5893ad5099d2f6f94405192
   REPO_FRONTEND: klero-organization/klero-frontend
   DOCKER_IMAGE_REPO: exchekhub/klero
   SSH_PORT: 22
