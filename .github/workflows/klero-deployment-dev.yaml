@@ -13,7 +13,7 @@ on:
         default: ""
 
 env:
-  COMMIT_ID: 9944d7278dc73ac864562430691939c519386a00 
+  COMMIT_ID: d27a0a9df125b2e28e184bc4c34a05a30b2b30f2 
   REPO: klero-organization/klero-backend
   SSH_PORT: 22
   DOCKER_IMAGE_REPO: exchekhub/klero
