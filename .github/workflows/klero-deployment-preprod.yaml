@@ -636,12 +636,12 @@ jobs:
             sleep 5
           EOSSH
 
-      - name: 🚀 Deploy klero-admin-service (:8081)
+      - name: 🚀 Deploy klero-admin-service (:8092)
         env:
           SHA4: ${{ needs.setup.outputs.sha4 }}
         run: |
           ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=20 target bash -s "$SHA4" << 'EOSSH'
-            set -e; SHA4="$1"; SVC="klero-admin-service"; PORT=8081
+            set -e; SHA4="$1"; SVC="klero-admin-service"; PORT=8092
             FULL_IMAGE="${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-preprod"
             docker rm --force "$SVC" 2>/dev/null || true
             docker pull "$FULL_IMAGE"
@@ -700,12 +700,12 @@ jobs:
             sleep 5
           EOSSH
 
-      - name: 🚀 Deploy klero-pg-service (:8090)
+      - name: 🚀 Deploy klero-pg-service (:8093)
         env:
           SHA4: ${{ needs.setup.outputs.sha4 }}
         run: |
           ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=20 target bash -s "$SHA4" << 'EOSSH'
-            set -e; SHA4="$1"; SVC="klero-pg-service"; PORT=8090
+            set -e; SHA4="$1"; SVC="klero-pg-service"; PORT=8093
             FULL_IMAGE="${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-preprod"
             docker rm --force "$SVC" 2>/dev/null || true
             docker pull "$FULL_IMAGE"
