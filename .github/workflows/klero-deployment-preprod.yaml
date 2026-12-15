@@ -1,10 +1,10 @@
-name: "🧪 Klero Backend - Build & Deploy to QA"
+name: "🧪 Klero Backend - Build & Deploy to Preprod"
 
 on:
   push:
-    branches: [klero-qa]
+    branches: [klero-preprod]
     paths:
-      - '.github/workflows/klero-deployment-qa.yaml'
+      - '.github/workflows/klero-deployment-preprod.yaml'
   workflow_dispatch:
     inputs:
       commit_id:
@@ -13,11 +13,11 @@ on:
         default: ""
 
 env:
-  COMMIT_ID: 73c2b5cd41b31532092adc478745283793f11a7d
+  COMMIT_ID: 6bf6cdb46a0d5a83f89038e6c3947c9439835ad0
   REPO: klero-organization/klero-backend
   SSH_PORT: 22
   DOCKER_IMAGE_REPO: exchekhub/klero
-  SPRING_PROFILE: qa
+  SPRING_PROFILE: preprod
 
 jobs:
   setup:
@@ -121,13 +121,13 @@ jobs:
           WORKDIR /app
           COPY klero-eukea-service/target/*.jar app.jar
           EXPOSE 8761
-          ENTRYPOINT ["java", "-Dspring.profiles.active=qa", "-jar", "app.jar"]
+          ENTRYPOINT ["java", "-Dspring.profiles.active=preprod", "-jar", "app.jar"]
           DOCKERFILE
           docker buildx build --platform linux/amd64 \
-            -t ${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-qa \
-            -t ${{ env.DOCKER_IMAGE_REPO }}:${SVC}-${SHA4}-qa \
+            -t ${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-preprod \
+            -t ${{ env.DOCKER_IMAGE_REPO }}:${SVC}-${SHA4}-preprod \
             --push -f Dockerfile.eureka .
-          echo "[SUCCESS] Pushed: ${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-qa"
+          echo "[SUCCESS] Pushed: ${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-preprod"
 
   build_gateway:
     name: "🔨 Build - klero-gateway-service"
@@ -175,13 +175,13 @@ jobs:
           WORKDIR /app
           COPY klero-gateway-service/target/*.jar app.jar
           EXPOSE 8080
-          ENTRYPOINT ["java", "-Dspring.profiles.active=qa", "-jar", "app.jar"]
+          ENTRYPOINT ["java", "-Dspring.profiles.active=preprod", "-jar", "app.jar"]
           DOCKERFILE
           docker buildx build --platform linux/amd64 \
-            -t ${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-qa \
-            -t ${{ env.DOCKER_IMAGE_REPO }}:${SVC}-${SHA4}-qa \
+            -t ${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-preprod \
+            -t ${{ env.DOCKER_IMAGE_REPO }}:${SVC}-${SHA4}-preprod \
             --push -f Dockerfile.gateway .
-          echo "[SUCCESS] Pushed: ${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-qa"
+          echo "[SUCCESS] Pushed: ${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-preprod"
 
   build_auth:
     name: "🔨 Build - klero-auth-service"
@@ -229,13 +229,13 @@ jobs:
           WORKDIR /app
           COPY klero-auth-service/target/*.jar app.jar
           EXPOSE 8086
-          ENTRYPOINT ["java", "-Dspring.profiles.active=qa", "-jar", "app.jar"]
+          ENTRYPOINT ["java", "-Dspring.profiles.active=preprod", "-jar", "app.jar"]
           DOCKERFILE
           docker buildx build --platform linux/amd64 \
-            -t ${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-qa \
-            -t ${{ env.DOCKER_IMAGE_REPO }}:${SVC}-${SHA4}-qa \
+            -t ${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-preprod \
+            -t ${{ env.DOCKER_IMAGE_REPO }}:${SVC}-${SHA4}-preprod \
             --push -f Dockerfile.auth .
-          echo "[SUCCESS] Pushed: ${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-qa"
+          echo "[SUCCESS] Pushed: ${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-preprod"
 
   build_admin:
     name: "🔨 Build - klero-admin-service"
@@ -283,13 +283,13 @@ jobs:
           WORKDIR /app
           COPY klero-admin-service/target/*.jar app.jar
           EXPOSE 8081
-          ENTRYPOINT ["java", "-Dspring.profiles.active=qa", "-jar", "app.jar"]
+          ENTRYPOINT ["java", "-Dspring.profiles.active=preprod", "-jar", "app.jar"]
           DOCKERFILE
           docker buildx build --platform linux/amd64 \
-            -t ${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-qa \
-            -t ${{ env.DOCKER_IMAGE_REPO }}:${SVC}-${SHA4}-qa \
+            -t ${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-preprod \
+            -t ${{ env.DOCKER_IMAGE_REPO }}:${SVC}-${SHA4}-preprod \
             --push -f Dockerfile.admin .
-          echo "[SUCCESS] Pushed: ${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-qa"
+          echo "[SUCCESS] Pushed: ${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-preprod"
 
   build_notify:
     name: "🔨 Build - klero-notify-service"
@@ -337,13 +337,13 @@ jobs:
           WORKDIR /app
           COPY klero-notify-service/target/*.jar app.jar
           EXPOSE 8084
-          ENTRYPOINT ["java", "-Dspring.profiles.active=qa", "-jar", "app.jar"]
+          ENTRYPOINT ["java", "-Dspring.profiles.active=preprod", "-jar", "app.jar"]
           DOCKERFILE
           docker buildx build --platform linux/amd64 \
-            -t ${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-qa \
-            -t ${{ env.DOCKER_IMAGE_REPO }}:${SVC}-${SHA4}-qa \
+            -t ${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-preprod \
+            -t ${{ env.DOCKER_IMAGE_REPO }}:${SVC}-${SHA4}-preprod \
             --push -f Dockerfile.notify .
-          echo "[SUCCESS] Pushed: ${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-qa"
+          echo "[SUCCESS] Pushed: ${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-preprod"
 
   build_s3:
     name: "🔨 Build - klero-s3-service"
@@ -391,13 +391,13 @@ jobs:
           WORKDIR /app
           COPY klero-s3-service/target/*.jar app.jar
           EXPOSE 8085
-          ENTRYPOINT ["java", "-Dspring.profiles.active=qa", "-jar", "app.jar"]
+          ENTRYPOINT ["java", "-Dspring.profiles.active=preprod", "-jar", "app.jar"]
           DOCKERFILE
           docker buildx build --platform linux/amd64 \
-            -t ${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-qa \
-            -t ${{ env.DOCKER_IMAGE_REPO }}:${SVC}-${SHA4}-qa \
+            -t ${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-preprod \
+            -t ${{ env.DOCKER_IMAGE_REPO }}:${SVC}-${SHA4}-preprod \
             --push -f Dockerfile.s3 .
-          echo "[SUCCESS] Pushed: ${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-qa"
+          echo "[SUCCESS] Pushed: ${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-preprod"
 
   build_calcy:
     name: "🔨 Build - klero-calcy-service"
@@ -445,13 +445,13 @@ jobs:
           WORKDIR /app
           COPY klero-calcy-service/target/*.jar app.jar
           EXPOSE 8089
-          ENTRYPOINT ["java", "-Dspring.profiles.active=qa", "-jar", "app.jar"]
+          ENTRYPOINT ["java", "-Dspring.profiles.active=preprod", "-jar", "app.jar"]
           DOCKERFILE
           docker buildx build --platform linux/amd64 \
-            -t ${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-qa \
-            -t ${{ env.DOCKER_IMAGE_REPO }}:${SVC}-${SHA4}-qa \
+            -t ${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-preprod \
+            -t ${{ env.DOCKER_IMAGE_REPO }}:${SVC}-${SHA4}-preprod \
             --push -f Dockerfile.calcy .
-          echo "[SUCCESS] Pushed: ${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-qa"
+          echo "[SUCCESS] Pushed: ${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-preprod"
 
   build_pg:
     name: "🔨 Build - klero-pg-service"
@@ -499,20 +499,20 @@ jobs:
           WORKDIR /app
           COPY klero-pg-service/target/*.jar app.jar
           EXPOSE 8090
-          ENTRYPOINT ["java", "-Dspring.profiles.active=qa", "-jar", "app.jar"]
+          ENTRYPOINT ["java", "-Dspring.profiles.active=preprod", "-jar", "app.jar"]
           DOCKERFILE
           docker buildx build --platform linux/amd64 \
-            -t ${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-qa \
-            -t ${{ env.DOCKER_IMAGE_REPO }}:${SVC}-${SHA4}-qa \
+            -t ${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-preprod \
+            -t ${{ env.DOCKER_IMAGE_REPO }}:${SVC}-${SHA4}-preprod \
             --push -f Dockerfile.pg .
-          echo "[SUCCESS] Pushed: ${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-qa"
+          echo "[SUCCESS] Pushed: ${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-preprod"
 
   # ============================================================
   # DEPLOY (sequential, after all builds pass)
   # ============================================================
 
   deploy:
-    name: "🚀 Deploy All Services to QA"
+    name: "🚀 Deploy All Services to Preprod"
     runs-on: ubuntu-latest
     needs:
       - setup
@@ -527,9 +527,9 @@ jobs:
     steps:
       - name: 🔐 Set up SSH
         env:
-          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY_KLERO_QA || secrets.SSH_PRIVATE_KEY_ZOY_QA || secrets.SSH_PRIVATE_KEY }}
-          SSH_HOST: ${{ secrets.SSH_HOST_KLERO_QA || secrets.SSH_HOST_ZOY_QA || secrets.SSH_HOST }}
-          SSH_USERNAME: ${{ secrets.SSH_USERNAME_KLERO_QA || secrets.KLERO_SSH_USERNAME || secrets.SSH_USERNAME_ZOY_QA || 'ubuntu' }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY_KLERO_PREPROD || secrets.SSH_PRIVATE_KEY }}
+          SSH_HOST: ${{ secrets.SSH_HOST_KLERO_PREPROD || secrets.SSH_HOST }}
+          SSH_USERNAME: ${{ secrets.SSH_USERNAME_KLERO_PREPROD || secrets.KLERO_SSH_USERNAME || 'ubuntu' }}
         run: |
           set -e
           mkdir -p ~/.ssh
@@ -539,15 +539,15 @@ jobs:
           CLEAN_USER=$(echo -n "$SSH_USERNAME" | xargs)
 
           if [ -z "$SSH_PRIVATE_KEY" ]; then
-            echo "❌ ERROR: SSH_PRIVATE_KEY is empty. Check GitHub secrets (SSH_PRIVATE_KEY_KLERO_QA)!"
+            echo "❌ ERROR: SSH_PRIVATE_KEY is empty. Check GitHub secrets (SSH_PRIVATE_KEY_KLERO_PREPROD)!"
             exit 1
           fi
           if [ -z "$CLEAN_HOST" ]; then
-            echo "❌ ERROR: SSH_HOST is empty. Check GitHub secrets (SSH_HOST_KLERO_QA)!"
+            echo "❌ ERROR: SSH_HOST is empty. Check GitHub secrets (SSH_HOST_KLERO_PREPROD)!"
             exit 1
           fi
           if [ -z "$CLEAN_USER" ]; then
-            echo "❌ ERROR: SSH_USERNAME is empty. Check GitHub secrets (SSH_USERNAME_KLERO_QA)!"
+            echo "❌ ERROR: SSH_USERNAME is empty. Check GitHub secrets (SSH_USERNAME_KLERO_PREPROD)!"
             exit 1
           fi
 
@@ -596,11 +596,11 @@ jobs:
         run: |
           ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=20 target bash -s "$SHA4" << 'EOSSH'
             set -e; SHA4="$1"; SVC="klero-eukea-service"; PORT=8761
-            FULL_IMAGE="${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-qa"
+            FULL_IMAGE="${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-preprod"
             docker rm --force "$SVC" 2>/dev/null || true
             docker pull "$FULL_IMAGE"
             docker run -d --name "$SVC" --network host --restart unless-stopped \
-              -e SPRING_PROFILES_ACTIVE=qa -e SERVER_PORT=$PORT "$FULL_IMAGE"
+              -e SPRING_PROFILES_ACTIVE=preprod -e SERVER_PORT=$PORT "$FULL_IMAGE"
             echo "⏳ Waiting 15s for Eureka..."; sleep 15
           EOSSH
 
@@ -610,11 +610,11 @@ jobs:
         run: |
           ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=20 target bash -s "$SHA4" << 'EOSSH'
             set -e; SHA4="$1"; SVC="klero-gateway-service"; PORT=8080
-            FULL_IMAGE="${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-qa"
+            FULL_IMAGE="${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-preprod"
             docker rm --force "$SVC" 2>/dev/null || true
             docker pull "$FULL_IMAGE"
             docker run -d --name "$SVC" --network host --restart unless-stopped \
-              -e SPRING_PROFILES_ACTIVE=qa -e SERVER_PORT=$PORT \
+              -e SPRING_PROFILES_ACTIVE=preprod -e SERVER_PORT=$PORT \
               -e EUREKA_CLIENT_SERVICEURL_DEFAULTZONE="http://localhost:8761/eureka/" \
               -e EUREKA_INSTANCE_PREFER_IP_ADDRESS=true "$FULL_IMAGE"
             sleep 5
@@ -626,11 +626,11 @@ jobs:
         run: |
           ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=20 target bash -s "$SHA4" << 'EOSSH'
             set -e; SHA4="$1"; SVC="klero-auth-service"; PORT=8086
-            FULL_IMAGE="${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-qa"
+            FULL_IMAGE="${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-preprod"
             docker rm --force "$SVC" 2>/dev/null || true
             docker pull "$FULL_IMAGE"
             docker run -d --name "$SVC" --network host --restart unless-stopped \
-              -e SPRING_PROFILES_ACTIVE=qa -e SERVER_PORT=$PORT \
+              -e SPRING_PROFILES_ACTIVE=preprod -e SERVER_PORT=$PORT \
               -e EUREKA_CLIENT_SERVICEURL_DEFAULTZONE="http://localhost:8761/eureka/" \
               -e EUREKA_INSTANCE_PREFER_IP_ADDRESS=true "$FULL_IMAGE"
             sleep 5
@@ -642,11 +642,11 @@ jobs:
         run: |
           ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=20 target bash -s "$SHA4" << 'EOSSH'
             set -e; SHA4="$1"; SVC="klero-admin-service"; PORT=8081
-            FULL_IMAGE="${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-qa"
+            FULL_IMAGE="${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-preprod"
             docker rm --force "$SVC" 2>/dev/null || true
             docker pull "$FULL_IMAGE"
             docker run -d --name "$SVC" --network host --restart unless-stopped \
-              -e SPRING_PROFILES_ACTIVE=qa -e SERVER_PORT=$PORT \
+              -e SPRING_PROFILES_ACTIVE=preprod -e SERVER_PORT=$PORT \
               -e EUREKA_CLIENT_SERVICEURL_DEFAULTZONE="http://localhost:8761/eureka/" \
               -e EUREKA_INSTANCE_PREFER_IP_ADDRESS=true "$FULL_IMAGE"
             sleep 5
@@ -658,11 +658,11 @@ jobs:
         run: |
           ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=20 target bash -s "$SHA4" << 'EOSSH'
             set -e; SHA4="$1"; SVC="klero-notify-service"; PORT=8084
-            FULL_IMAGE="${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-qa"
+            FULL_IMAGE="${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-preprod"
             docker rm --force "$SVC" 2>/dev/null || true
             docker pull "$FULL_IMAGE"
             docker run -d --name "$SVC" --network host --restart unless-stopped \
-              -e SPRING_PROFILES_ACTIVE=qa -e SERVER_PORT=$PORT \
+              -e SPRING_PROFILES_ACTIVE=preprod -e SERVER_PORT=$PORT \
               -e EUREKA_CLIENT_SERVICEURL_DEFAULTZONE="http://localhost:8761/eureka/" \
               -e EUREKA_INSTANCE_PREFER_IP_ADDRESS=true "$FULL_IMAGE"
             sleep 5
@@ -674,11 +674,11 @@ jobs:
         run: |
           ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=20 target bash -s "$SHA4" << 'EOSSH'
             set -e; SHA4="$1"; SVC="klero-s3-service"; PORT=8085
-            FULL_IMAGE="${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-qa"
+            FULL_IMAGE="${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-preprod"
             docker rm --force "$SVC" 2>/dev/null || true
             docker pull "$FULL_IMAGE"
             docker run -d --name "$SVC" --network host --restart unless-stopped \
-              -e SPRING_PROFILES_ACTIVE=qa -e SERVER_PORT=$PORT \
+              -e SPRING_PROFILES_ACTIVE=preprod -e SERVER_PORT=$PORT \
               -e EUREKA_CLIENT_SERVICEURL_DEFAULTZONE="http://localhost:8761/eureka/" \
               -e EUREKA_INSTANCE_PREFER_IP_ADDRESS=true "$FULL_IMAGE"
             sleep 5
@@ -690,11 +690,11 @@ jobs:
         run: |
           ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=20 target bash -s "$SHA4" << 'EOSSH'
             set -e; SHA4="$1"; SVC="klero-calcy-service"; PORT=8089
-            FULL_IMAGE="${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-qa"
+            FULL_IMAGE="${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-preprod"
             docker rm --force "$SVC" 2>/dev/null || true
             docker pull "$FULL_IMAGE"
             docker run -d --name "$SVC" --network host --restart unless-stopped \
-              -e SPRING_PROFILES_ACTIVE=qa -e SERVER_PORT=$PORT \
+              -e SPRING_PROFILES_ACTIVE=preprod -e SERVER_PORT=$PORT \
               -e EUREKA_CLIENT_SERVICEURL_DEFAULTZONE="http://localhost:8761/eureka/" \
               -e EUREKA_INSTANCE_PREFER_IP_ADDRESS=true "$FULL_IMAGE"
             sleep 5
@@ -706,27 +706,27 @@ jobs:
         run: |
           ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=20 target bash -s "$SHA4" << 'EOSSH'
             set -e; SHA4="$1"; SVC="klero-pg-service"; PORT=8090
-            FULL_IMAGE="${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-qa"
+            FULL_IMAGE="${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-preprod"
             docker rm --force "$SVC" 2>/dev/null || true
             docker pull "$FULL_IMAGE"
             docker run -d --name "$SVC" --network host --restart unless-stopped \
-              -e SPRING_PROFILES_ACTIVE=qa -e SERVER_PORT=$PORT \
+              -e SPRING_PROFILES_ACTIVE=preprod -e SERVER_PORT=$PORT \
               -e EUREKA_CLIENT_SERVICEURL_DEFAULTZONE="http://localhost:8761/eureka/" \
               -e EUREKA_INSTANCE_PREFER_IP_ADDRESS=true "$FULL_IMAGE"
             sleep 5
           EOSSH
 
   summary:
-    name: "📋 QA Deployment Summary"
+    name: "📋 Preprod Deployment Summary"
     runs-on: ubuntu-latest
     needs: [setup, deploy]
     if: always()
     steps:
       - name: 🔐 Set up SSH
         env:
-          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY_KLERO_QA }}
-          SSH_HOST: ${{ secrets.SSH_HOST_KLERO_QA }}
-          SSH_USERNAME: ${{ secrets.SSH_USERNAME_KLERO_QA }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY_KLERO_PREPROD }}
+          SSH_HOST: ${{ secrets.SSH_HOST_KLERO_PREPROD }}
+          SSH_USERNAME: ${{ secrets.SSH_USERNAME_KLERO_PREPROD }}
         run: |
           set -e
           mkdir -p ~/.ssh
@@ -758,7 +758,7 @@ jobs:
         run: |
           ssh -o ServerAliveInterval=30 target bash << 'EOSSH'
             echo "╔══════════════════════════════════════════════╗"
-            echo "║      KLERO QA — Deployment Summary           ║"
+            echo "║      KLERO PREPROD — Deployment Summary           ║"
             echo "╚══════════════════════════════════════════════╝"
             docker ps --filter "name=klero-" --format "table {{.Names}}\t{{.Status}}\t{{.Image}}"
           EOSSH
@@ -768,7 +768,7 @@ jobs:
           COMMIT_ID: ${{ needs.setup.outputs.commit_id }}
           STATUS: ${{ needs.deploy.result }}
         run: |
-          echo "## 🧪 Klero Backend QA Deployment" >> $GITHUB_STEP_SUMMARY
+          echo "## 🧪 Klero Backend Preprod Deployment" >> $GITHUB_STEP_SUMMARY
           echo "| Field | Value |" >> $GITHUB_STEP_SUMMARY
           echo "|-------|-------|" >> $GITHUB_STEP_SUMMARY
           echo "| **Environment** | \`qa\` |" >> $GITHUB_STEP_SUMMARY
@@ -776,8 +776,8 @@ jobs:
           echo "| **Commit** | \`${COMMIT_ID:-latest}\` |" >> $GITHUB_STEP_SUMMARY
           echo "| **Status** | \`${STATUS}\` |" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "### 🔗 QA URLs" >> $GITHUB_STEP_SUMMARY
-          echo "- **API / Backend:** \`https://qa-backend.klero.in\`" >> $GITHUB_STEP_SUMMARY
-          echo "- **Frontend:** \`https://qa.klero.in\`" >> $GITHUB_STEP_SUMMARY
-          echo "- **Calcy Web:** \`https://qa-calcy.klero.in\`" >> $GITHUB_STEP_SUMMARY
-          echo "- **Eureka Dashboard:** \`https://qa-backend.klero.in/eureka/\`" >> $GITHUB_STEP_SUMMARY
+          echo "### 🔗 Preprod URLs" >> $GITHUB_STEP_SUMMARY
+          echo "- **API / Backend:** \`https://preprod-backend.klero.in\`" >> $GITHUB_STEP_SUMMARY
+          echo "- **Frontend:** \`https://preprod.klero.in\`" >> $GITHUB_STEP_SUMMARY
+          echo "- **Calcy Web:** \`https://preprod-calcy.klero.in\`" >> $GITHUB_STEP_SUMMARY
+          echo "- **Eureka Dashboard:** \`https://preprod-backend.klero.in/eureka/\`" >> $GITHUB_STEP_SUMMARY
