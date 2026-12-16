@@ -200,7 +200,7 @@ jobs:
 
           ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=15 target "echo '✅ SSH connected as \$(whoami) on \$(hostname)'"
 
-      - name: 🚀 Deploy klero-frontend-web (Port 3010)
+      - name: 🚀 Deploy klero-frontend-web via Helm
         env:
           SHA4: ${{ needs.setup.outputs.sha4 }}
         run: |
@@ -208,21 +208,10 @@ jobs:
             set -e
             SHA4="$1"
             SVC="klero-frontend-web"
-            IMG="${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-preprod"
-
-            docker stop "$SVC" 2>/dev/null || true
-            docker rm --force "$SVC" 2>/dev/null || true
-            sleep 2
-            docker pull "$IMG"
-            docker run -d --name "$SVC" --restart unless-stopped \
-              -e HOSTNAME="0.0.0.0" \
-              -e PORT=3000 \
-              -e CALCY_APP_URL="https://preprod-calcy.klero.in" \
-              -e KLERO_API_BASE_URL="https://preprod-backend.klero.in/api" \
-              -e EXPO_PUBLIC_CHECKIN_API_KEY="6K8EwDYV3JZN5f3dXBPiuwvZ3DxCh9MFJcnIm8Yqw9v_Qp73KFEJZEYZdc3ZyGCr" \
-              -e KLERO_CONTACTUS_API_KEY="6K8EwDYV3JZN5f3dXBPiuwvZ3DxCh9MFJcnIm8Yqw9v_Qp73KFEJZEYZdc3ZyGCr" \
-              -p 3010:3000 \
-              "$IMG"
-
-            docker ps --filter "name=$SVC" --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
+            cd ~/klero
+            helm upgrade --install "$SVC" "helmcharts/$SVC" \
+              -n klero-preprod \
+              --set image.tag="${SHA4}-${SVC}-preprod" \
+              --wait --timeout=5m
+            kubectl get pods -n klero-preprod -l app="$SVC" -o wide
           EOSSH

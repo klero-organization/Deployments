@@ -247,7 +247,7 @@ jobs:
           echo "🔍 Testing SSH connection..."
           ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=15 target "echo '✅ SSH connected successfully as \$(whoami) on \$(hostname)'"
 
-      - name: 🚀 Deploy klero-calcy-web (Port ${{ env.PORT }})
+      - name: 🚀 Deploy klero-calcy-web via Helm
         env:
           SHA4: ${{ needs.setup.outputs.sha4 }}
         run: |
@@ -255,20 +255,12 @@ jobs:
             set -e
             SHA4="$1"
             SVC="klero-calcy-web"
-            PORT=${{ env.PORT }}
-            FULL_IMAGE="${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-preprod"
-
-            echo "[INFO] Deploying $SVC QA with image $FULL_IMAGE..."
-            docker stop "$SVC" 2>/dev/null || true
-            docker rm --force "$SVC" 2>/dev/null || true
-            sleep 2
-            echo "[INFO] Pulling fresh image $FULL_IMAGE..."
-            docker pull "$FULL_IMAGE"
-            docker run -d --name "$SVC" --restart unless-stopped \
-              -p ${PORT}:80 "$FULL_IMAGE"
-            echo "[INFO] Waiting 10s..."; sleep 10
-            docker ps --filter "name=$SVC" --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
-            docker image prune -f >/dev/null 2>&1 || true
+            cd ~/klero
+            helm upgrade --install "$SVC" "helmcharts/$SVC" \
+              -n klero-preprod \
+              --set image.tag="${SHA4}-${SVC}-preprod" \
+              --wait --timeout=5m
+            kubectl get pods -n klero-preprod -l app="$SVC" -o wide
           EOSSH
 
   summary:
@@ -287,7 +279,7 @@ jobs:
           echo "| Field | Value |" >> $GITHUB_STEP_SUMMARY
           echo "|-------|-------|" >> $GITHUB_STEP_SUMMARY
           echo "| **Service** | \`${{ env.SVC }}\` |" >> $GITHUB_STEP_SUMMARY
-          echo "| **Environment** | \`qa\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| **Environment** | \`preprod\` |" >> $GITHUB_STEP_SUMMARY
           echo "| **Port** | \`${{ env.PORT }}\` |" >> $GITHUB_STEP_SUMMARY
           echo "| **SHA4** | \`${SHA4}\` |" >> $GITHUB_STEP_SUMMARY
           echo "| **Commit** | \`${COMMIT_ID:-latest HEAD}\` |" >> $GITHUB_STEP_SUMMARY

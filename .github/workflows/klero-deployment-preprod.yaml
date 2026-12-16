@@ -577,157 +577,30 @@ jobs:
           echo "🔍 Testing SSH connection..."
           ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=15 target "echo '✅ SSH connected successfully as \$(whoami) on \$(hostname)'"
 
-      - name: 🛑 Stop all existing klero containers
+      - name: 🚀 Deploy all backend services via Helm (klero-preprod)
+        env:
+          SHA4: ${{ needs.setup.outputs.sha4 }}
         run: |
-          ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ServerAliveInterval=30 -o ServerAliveCountMax=20 target bash << 'EOSSH'
-            echo "🛑 Stopping only backend microservice containers..."
-            for SVC in klero-eukea-service klero-gateway-service klero-auth-service klero-admin-service klero-customer-service klero-advisor-service klero-notify-service klero-s3-service klero-calcy-service klero-ai-assistant-service klero-financial-engine-service klero-pg-service klero-integration-service; do
-              docker stop "$SVC" 2>/dev/null || true
-              docker rm --force "$SVC" 2>/dev/null || true
+          ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ServerAliveInterval=30 -o ServerAliveCountMax=20 target bash -s "$SHA4" << 'EOSSH'
+            set -e
+            SHA4="$1"
+            cd ~/klero
+
+            echo "🚀 Deploying Eureka first..."
+            helm upgrade --install klero-eukea-service helmcharts/klero-eukea-service \
+              -n klero-preprod \
+              --set image.tag="${SHA4}-klero-eukea-service-preprod" \
+              --wait --timeout=5m
+
+            for SVC in klero-gateway-service klero-auth-service klero-admin-service klero-notify-service klero-s3-service klero-calcy-service klero-pg-service; do
+              echo "🚀 Deploying $SVC..."
+              helm upgrade --install "$SVC" "helmcharts/$SVC" \
+                -n klero-preprod \
+                --set image.tag="${SHA4}-${SVC}-preprod" \
+                --wait --timeout=5m
             done
-            echo "⏳ Waiting 5s for ports to release..."
-            sleep 5
-            echo "✅ Ready for fresh backend deployment (frontend & calcy containers untouched)"
-          EOSSH
 
-      - name: 🚀 Deploy klero-eukea-service (Eureka :8761)
-        env:
-          SHA4: ${{ needs.setup.outputs.sha4 }}
-        run: |
-          ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=20 target bash -s "$SHA4" << 'EOSSH'
-            set -e; SHA4="$1"; SVC="klero-eukea-service"; PORT=8761
-            FULL_IMAGE="${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-preprod"
-            docker rm --force "$SVC" 2>/dev/null || true
-            docker pull "$FULL_IMAGE"
-            docker run -d --name "$SVC" --network host --restart unless-stopped \
-              -e SPRING_PROFILES_ACTIVE=preprod -e SERVER_PORT=$PORT "$FULL_IMAGE"
-            echo "⏳ Waiting 15s for Eureka..."; sleep 15
-          EOSSH
-
-      - name: 🚀 Deploy klero-gateway-service (:8080)
-        env:
-          SHA4: ${{ needs.setup.outputs.sha4 }}
-        run: |
-          ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=20 target bash -s "$SHA4" << 'EOSSH'
-            set -e; SHA4="$1"; SVC="klero-gateway-service"; PORT=8080
-            FULL_IMAGE="${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-preprod"
-            docker rm --force "$SVC" 2>/dev/null || true
-            docker pull "$FULL_IMAGE"
-            docker run -d --name "$SVC" --network host --restart unless-stopped \
-              -e SPRING_PROFILES_ACTIVE=preprod -e SERVER_PORT=$PORT \
-              -e SPRING_DATASOURCE_URL="jdbc:postgresql://38.242.241.2:30434/klerodb" \
-              -e SPRING_DATASOURCE_PASSWORD="Klero@Preprod2026!qX7" \
-              -e EUREKA_CLIENT_SERVICEURL_DEFAULTZONE="http://localhost:8761/eureka/" \
-              -e EUREKA_INSTANCE_PREFER_IP_ADDRESS=true "$FULL_IMAGE"
-            sleep 5
-          EOSSH
-
-      - name: 🚀 Deploy klero-auth-service (:8086)
-        env:
-          SHA4: ${{ needs.setup.outputs.sha4 }}
-        run: |
-          ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=20 target bash -s "$SHA4" << 'EOSSH'
-            set -e; SHA4="$1"; SVC="klero-auth-service"; PORT=8086
-            FULL_IMAGE="${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-preprod"
-            docker rm --force "$SVC" 2>/dev/null || true
-            docker pull "$FULL_IMAGE"
-            docker run -d --name "$SVC" --network host --restart unless-stopped \
-              -e SPRING_PROFILES_ACTIVE=preprod -e SERVER_PORT=$PORT \
-              -e SPRING_DATASOURCE_URL="jdbc:postgresql://38.242.241.2:30434/klerodb" \
-              -e SPRING_DATASOURCE_PASSWORD="Klero@Preprod2026!qX7" \
-              -e EUREKA_CLIENT_SERVICEURL_DEFAULTZONE="http://localhost:8761/eureka/" \
-              -e EUREKA_INSTANCE_PREFER_IP_ADDRESS=true "$FULL_IMAGE"
-            sleep 5
-          EOSSH
-
-      - name: 🚀 Deploy klero-admin-service (:8092)
-        env:
-          SHA4: ${{ needs.setup.outputs.sha4 }}
-        run: |
-          ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=20 target bash -s "$SHA4" << 'EOSSH'
-            set -e; SHA4="$1"; SVC="klero-admin-service"; PORT=8092
-            FULL_IMAGE="${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-preprod"
-            docker rm --force "$SVC" 2>/dev/null || true
-            docker pull "$FULL_IMAGE"
-            docker run -d --name "$SVC" --network host --restart unless-stopped \
-              -e SPRING_PROFILES_ACTIVE=preprod -e SERVER_PORT=$PORT \
-              -e SPRING_DATASOURCE_URL="jdbc:postgresql://38.242.241.2:30434/klerodb" \
-              -e SPRING_DATASOURCE_PASSWORD="Klero@Preprod2026!qX7" \
-              -e EUREKA_CLIENT_SERVICEURL_DEFAULTZONE="http://localhost:8761/eureka/" \
-              -e EUREKA_INSTANCE_PREFER_IP_ADDRESS=true "$FULL_IMAGE"
-            sleep 5
-          EOSSH
-
-      - name: 🚀 Deploy klero-notify-service (:8084)
-        env:
-          SHA4: ${{ needs.setup.outputs.sha4 }}
-        run: |
-          ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=20 target bash -s "$SHA4" << 'EOSSH'
-            set -e; SHA4="$1"; SVC="klero-notify-service"; PORT=8084
-            FULL_IMAGE="${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-preprod"
-            docker rm --force "$SVC" 2>/dev/null || true
-            docker pull "$FULL_IMAGE"
-            docker run -d --name "$SVC" --network host --restart unless-stopped \
-              -e SPRING_PROFILES_ACTIVE=preprod -e SERVER_PORT=$PORT \
-              -e SPRING_DATASOURCE_URL="jdbc:postgresql://38.242.241.2:30434/klerodb" \
-              -e SPRING_DATASOURCE_PASSWORD="Klero@Preprod2026!qX7" \
-              -e EUREKA_CLIENT_SERVICEURL_DEFAULTZONE="http://localhost:8761/eureka/" \
-              -e EUREKA_INSTANCE_PREFER_IP_ADDRESS=true "$FULL_IMAGE"
-            sleep 5
-          EOSSH
-
-      - name: 🚀 Deploy klero-s3-service (:8085)
-        env:
-          SHA4: ${{ needs.setup.outputs.sha4 }}
-        run: |
-          ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=20 target bash -s "$SHA4" << 'EOSSH'
-            set -e; SHA4="$1"; SVC="klero-s3-service"; PORT=8085
-            FULL_IMAGE="${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-preprod"
-            docker rm --force "$SVC" 2>/dev/null || true
-            docker pull "$FULL_IMAGE"
-            docker run -d --name "$SVC" --network host --restart unless-stopped \
-              -e SPRING_PROFILES_ACTIVE=preprod -e SERVER_PORT=$PORT \
-              -e SPRING_DATASOURCE_URL="jdbc:postgresql://38.242.241.2:30434/klerodb" \
-              -e SPRING_DATASOURCE_PASSWORD="Klero@Preprod2026!qX7" \
-              -e EUREKA_CLIENT_SERVICEURL_DEFAULTZONE="http://localhost:8761/eureka/" \
-              -e EUREKA_INSTANCE_PREFER_IP_ADDRESS=true "$FULL_IMAGE"
-            sleep 5
-          EOSSH
-
-      - name: 🚀 Deploy klero-calcy-service (:8089)
-        env:
-          SHA4: ${{ needs.setup.outputs.sha4 }}
-        run: |
-          ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=20 target bash -s "$SHA4" << 'EOSSH'
-            set -e; SHA4="$1"; SVC="klero-calcy-service"; PORT=8089
-            FULL_IMAGE="${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-preprod"
-            docker rm --force "$SVC" 2>/dev/null || true
-            docker pull "$FULL_IMAGE"
-            docker run -d --name "$SVC" --network host --restart unless-stopped \
-              -e SPRING_PROFILES_ACTIVE=preprod -e SERVER_PORT=$PORT \
-              -e SPRING_DATASOURCE_URL="jdbc:postgresql://38.242.241.2:30434/klerodb" \
-              -e SPRING_DATASOURCE_PASSWORD="Klero@Preprod2026!qX7" \
-              -e EUREKA_CLIENT_SERVICEURL_DEFAULTZONE="http://localhost:8761/eureka/" \
-              -e EUREKA_INSTANCE_PREFER_IP_ADDRESS=true "$FULL_IMAGE"
-            sleep 5
-          EOSSH
-
-      - name: 🚀 Deploy klero-pg-service (:8093)
-        env:
-          SHA4: ${{ needs.setup.outputs.sha4 }}
-        run: |
-          ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=20 target bash -s "$SHA4" << 'EOSSH'
-            set -e; SHA4="$1"; SVC="klero-pg-service"; PORT=8093
-            FULL_IMAGE="${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${SVC}-preprod"
-            docker rm --force "$SVC" 2>/dev/null || true
-            docker pull "$FULL_IMAGE"
-            docker run -d --name "$SVC" --network host --restart unless-stopped \
-              -e SPRING_PROFILES_ACTIVE=preprod -e SERVER_PORT=$PORT \
-              -e SPRING_DATASOURCE_URL="jdbc:postgresql://38.242.241.2:30434/klerodb" \
-              -e SPRING_DATASOURCE_PASSWORD="Klero@Preprod2026!qX7" \
-              -e EUREKA_CLIENT_SERVICEURL_DEFAULTZONE="http://localhost:8761/eureka/" \
-              -e EUREKA_INSTANCE_PREFER_IP_ADDRESS=true "$FULL_IMAGE"
-            sleep 5
+            kubectl get pods -n klero-preprod -o wide
           EOSSH
 
   summary:
@@ -768,13 +641,13 @@ jobs:
             ServerAliveCountMax 20
           EOF
           chmod 600 ~/.ssh/config
-      - name: Print container status
+      - name: Print pod status
         run: |
           ssh -o ServerAliveInterval=30 target bash << 'EOSSH'
             echo "╔══════════════════════════════════════════════╗"
-            echo "║      KLERO PREPROD — Deployment Summary           ║"
+            echo "║      KLERO PREPROD — Deployment Summary      ║"
             echo "╚══════════════════════════════════════════════╝"
-            docker ps --filter "name=klero-" --format "table {{.Names}}\t{{.Status}}\t{{.Image}}"
+            kubectl get pods -n klero-preprod -o wide
           EOSSH
       - name: Write GitHub summary
         env:
@@ -785,7 +658,7 @@ jobs:
           echo "## 🧪 Klero Backend Preprod Deployment" >> $GITHUB_STEP_SUMMARY
           echo "| Field | Value |" >> $GITHUB_STEP_SUMMARY
           echo "|-------|-------|" >> $GITHUB_STEP_SUMMARY
-          echo "| **Environment** | \`qa\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| **Environment** | \`preprod\` |" >> $GITHUB_STEP_SUMMARY
           echo "| **SHA4 Tag** | \`${SHA4}\` |" >> $GITHUB_STEP_SUMMARY
           echo "| **Commit** | \`${COMMIT_ID:-latest}\` |" >> $GITHUB_STEP_SUMMARY
           echo "| **Status** | \`${STATUS}\` |" >> $GITHUB_STEP_SUMMARY
