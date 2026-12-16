@@ -615,6 +615,8 @@ jobs:
             docker pull "$FULL_IMAGE"
             docker run -d --name "$SVC" --network host --restart unless-stopped \
               -e SPRING_PROFILES_ACTIVE=preprod -e SERVER_PORT=$PORT \
+              -e SPRING_DATASOURCE_URL="jdbc:postgresql://38.242.241.2:30434/klerodb" \
+              -e SPRING_DATASOURCE_PASSWORD="Klero@Preprod2026!qX7" \
               -e EUREKA_CLIENT_SERVICEURL_DEFAULTZONE="http://localhost:8761/eureka/" \
               -e EUREKA_INSTANCE_PREFER_IP_ADDRESS=true "$FULL_IMAGE"
             sleep 5
@@ -631,6 +633,8 @@ jobs:
             docker pull "$FULL_IMAGE"
             docker run -d --name "$SVC" --network host --restart unless-stopped \
               -e SPRING_PROFILES_ACTIVE=preprod -e SERVER_PORT=$PORT \
+              -e SPRING_DATASOURCE_URL="jdbc:postgresql://38.242.241.2:30434/klerodb" \
+              -e SPRING_DATASOURCE_PASSWORD="Klero@Preprod2026!qX7" \
               -e EUREKA_CLIENT_SERVICEURL_DEFAULTZONE="http://localhost:8761/eureka/" \
               -e EUREKA_INSTANCE_PREFER_IP_ADDRESS=true "$FULL_IMAGE"
             sleep 5
@@ -647,6 +651,8 @@ jobs:
             docker pull "$FULL_IMAGE"
             docker run -d --name "$SVC" --network host --restart unless-stopped \
               -e SPRING_PROFILES_ACTIVE=preprod -e SERVER_PORT=$PORT \
+              -e SPRING_DATASOURCE_URL="jdbc:postgresql://38.242.241.2:30434/klerodb" \
+              -e SPRING_DATASOURCE_PASSWORD="Klero@Preprod2026!qX7" \
               -e EUREKA_CLIENT_SERVICEURL_DEFAULTZONE="http://localhost:8761/eureka/" \
               -e EUREKA_INSTANCE_PREFER_IP_ADDRESS=true "$FULL_IMAGE"
             sleep 5
@@ -663,6 +669,8 @@ jobs:
             docker pull "$FULL_IMAGE"
             docker run -d --name "$SVC" --network host --restart unless-stopped \
               -e SPRING_PROFILES_ACTIVE=preprod -e SERVER_PORT=$PORT \
+              -e SPRING_DATASOURCE_URL="jdbc:postgresql://38.242.241.2:30434/klerodb" \
+              -e SPRING_DATASOURCE_PASSWORD="Klero@Preprod2026!qX7" \
               -e EUREKA_CLIENT_SERVICEURL_DEFAULTZONE="http://localhost:8761/eureka/" \
               -e EUREKA_INSTANCE_PREFER_IP_ADDRESS=true "$FULL_IMAGE"
             sleep 5
@@ -679,6 +687,8 @@ jobs:
             docker pull "$FULL_IMAGE"
             docker run -d --name "$SVC" --network host --restart unless-stopped \
               -e SPRING_PROFILES_ACTIVE=preprod -e SERVER_PORT=$PORT \
+              -e SPRING_DATASOURCE_URL="jdbc:postgresql://38.242.241.2:30434/klerodb" \
+              -e SPRING_DATASOURCE_PASSWORD="Klero@Preprod2026!qX7" \
               -e EUREKA_CLIENT_SERVICEURL_DEFAULTZONE="http://localhost:8761/eureka/" \
               -e EUREKA_INSTANCE_PREFER_IP_ADDRESS=true "$FULL_IMAGE"
             sleep 5
@@ -695,6 +705,8 @@ jobs:
             docker pull "$FULL_IMAGE"
             docker run -d --name "$SVC" --network host --restart unless-stopped \
               -e SPRING_PROFILES_ACTIVE=preprod -e SERVER_PORT=$PORT \
+              -e SPRING_DATASOURCE_URL="jdbc:postgresql://38.242.241.2:30434/klerodb" \
+              -e SPRING_DATASOURCE_PASSWORD="Klero@Preprod2026!qX7" \
               -e EUREKA_CLIENT_SERVICEURL_DEFAULTZONE="http://localhost:8761/eureka/" \
               -e EUREKA_INSTANCE_PREFER_IP_ADDRESS=true "$FULL_IMAGE"
             sleep 5
@@ -711,6 +723,8 @@ jobs:
             docker pull "$FULL_IMAGE"
             docker run -d --name "$SVC" --network host --restart unless-stopped \
               -e SPRING_PROFILES_ACTIVE=preprod -e SERVER_PORT=$PORT \
+              -e SPRING_DATASOURCE_URL="jdbc:postgresql://38.242.241.2:30434/klerodb" \
+              -e SPRING_DATASOURCE_PASSWORD="Klero@Preprod2026!qX7" \
               -e EUREKA_CLIENT_SERVICEURL_DEFAULTZONE="http://localhost:8761/eureka/" \
               -e EUREKA_INSTANCE_PREFER_IP_ADDRESS=true "$FULL_IMAGE"
             sleep 5
