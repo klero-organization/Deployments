@@ -22,7 +22,7 @@ on:
 
 env:
   # Target commit ID from klero-frontend (paste commit SHA here or pass via workflow_dispatch)
-  COMMIT_ID: a11da73163944dcb35bf0e9d6e8fb1c82826e86a
+  COMMIT_ID: 960261f5f6d294dbef5363baacab8c2d17787826
   # Source repository
   REPO_FRONTEND: klero-organization/klero-frontend
   PROD_APK_DIR: "/home/ubuntu/klero-apks"
@@ -86,6 +86,19 @@ jobs:
 
       - name: 🤖 Accept Android SDK Licenses
         run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
+
+      - name: 📝 Configure Environment (.env) from Secret
+        working-directory: klero-frontend/klero-calcy
+        env:
+          CALCY_ENV: ${{ secrets['klero-calcy-apk-prod'] || secrets.KLERO_CALCY_APK_PROD || secrets.KLERO_CALCY_PROD || secrets.KLERO_CALCY_WEB_DEV }}
+        run: |
+          if [ -z "$CALCY_ENV" ]; then
+            echo "❌ ERROR: Secret 'KLERO_CALCY_APK_PROD' / 'KLERO_CALCY_WEB_DEV' is empty or not found in GitHub Secrets!"
+            exit 1
+          fi
+          echo "✅ Injecting secret into .env file..."
+          echo "$CALCY_ENV" | tr -d '\r' > .env
+          echo "📄 .env file successfully created from secret (lines: $(wc -l < .env))"
 
       - name: 🔧 Install klero-calcy Dependencies
         working-directory: klero-frontend/klero-calcy
