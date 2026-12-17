@@ -1,13 +1,17 @@
 name: klero deploy all backend services
 
 # Deploys all 8 active PROD backend services at one klero-backend commit.
-# Uses workflow_dispatch only so pushing this file does not auto-trigger a prod deploy.
+# Edit BACKEND_COMMIT_ID and push to klero-prod, or run manually via workflow_dispatch.
 # Leave commit_id blank to use env.BACKEND_COMMIT_ID (or HEAD if both are blank).
 
 env:
   BACKEND_COMMIT_ID: c207b659eecee995be5c258fe71a1d487fe3bb92
 
 on:
+  push:
+    branches: [klero-prod]
+    paths:
+      - '.github/workflows/klero-deploy-backend-all.yaml'
   workflow_dispatch:
     inputs:
       commit_id:
