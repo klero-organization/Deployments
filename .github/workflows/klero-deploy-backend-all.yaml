@@ -5,7 +5,7 @@ name: klero deploy all backend services
 # Leave commit_id blank to use env.BACKEND_COMMIT_ID (or HEAD if both are blank).
 
 env:
-  BACKEND_COMMIT_ID: 3e90c58b379c58b8cdafd9ad74bdd6f2fee5ccce
+  BACKEND_COMMIT_ID: c207b659eecee995be5c258fe71a1d487fe3bb92
 
 on:
   workflow_dispatch:
