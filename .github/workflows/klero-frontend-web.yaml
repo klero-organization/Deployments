@@ -88,10 +88,6 @@ jobs:
           COPY package*.json ./
           RUN npm install
           COPY . .
-          ARG CALCY_APP_URL=https://calcy.klero.in
-          ENV CALCY_APP_URL=$CALCY_APP_URL
-          ARG KLERO_API_BASE_URL=https://backend.klero.in/api
-          ENV KLERO_API_BASE_URL=$KLERO_API_BASE_URL
           ARG EXPO_PUBLIC_CHECKIN_API_KEY=6K8EwDYV3JZN5f3dXBPiuwvZ3DxCh9MFJcnIm8Yqw9v_Qp73KFEJZEYZdc3ZyGCr
           ENV EXPO_PUBLIC_CHECKIN_API_KEY=$EXPO_PUBLIC_CHECKIN_API_KEY
           RUN npm run build
@@ -101,8 +97,6 @@ jobs:
           ENV NODE_ENV=production
           ENV PORT=3000
           ENV HOSTNAME="0.0.0.0"
-          ENV CALCY_APP_URL=https://calcy.klero.in
-          ENV KLERO_API_BASE_URL=https://backend.klero.in/api
           ENV EXPO_PUBLIC_CHECKIN_API_KEY=6K8EwDYV3JZN5f3dXBPiuwvZ3DxCh9MFJcnIm8Yqw9v_Qp73KFEJZEYZdc3ZyGCr
           COPY --from=builder /app ./
           EXPOSE 3000
@@ -110,8 +104,6 @@ jobs:
           DOCKERFILE
 
           docker buildx build --platform linux/amd64 \
-            --build-arg CALCY_APP_URL="https://calcy.klero.in" \
-            --build-arg KLERO_API_BASE_URL="https://backend.klero.in/api" \
             --build-arg EXPO_PUBLIC_CHECKIN_API_KEY="6K8EwDYV3JZN5f3dXBPiuwvZ3DxCh9MFJcnIm8Yqw9v_Qp73KFEJZEYZdc3ZyGCr" \
             -t ${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${{ env.SVC }}-prod \
             --push -f Dockerfile.web .

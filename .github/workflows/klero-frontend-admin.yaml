@@ -88,9 +88,6 @@ jobs:
           COPY package*.json ./
           RUN npm install --legacy-peer-deps
           COPY . .
-          ARG API_BASE_URL=https://backend.klero.in/api
-          ENV NEXT_PUBLIC_API_BASE=$API_BASE_URL
-          ENV NEXT_PUBLIC_API_BASE_URL=$API_BASE_URL
           ENV NEXT_PUBLIC_BASE_PATH=/admin
           RUN npm run build
 
@@ -105,7 +102,6 @@ jobs:
           DOCKERFILE
 
           docker buildx build --platform linux/amd64 \
-            --build-arg API_BASE_URL=https://backend.klero.in/api \
             -t ${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${{ env.SVC }}-prod \
             --push -f Dockerfile.admin .
           echo "✅ Pushed: ${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${{ env.SVC }}-prod"

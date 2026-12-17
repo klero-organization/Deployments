@@ -144,12 +144,12 @@ jobs:
     with:
       commit_id: ${{ needs.resolve.outputs.backend_cid }}
 
-  frontend_user:
-    needs: resolve
-    uses: ./.github/workflows/klero-frontend-user.yaml
-    secrets: inherit
-    with:
-      commit_id: ${{ needs.resolve.outputs.frontend_cid }}
+  # frontend_user: (disabled - only admin, web, and tools are deployed in prod)
+  #   needs: resolve
+  #   uses: ./.github/workflows/klero-frontend-user.yaml
+  #   secrets: inherit
+  #   with:
+  #     commit_id: ${{ needs.resolve.outputs.frontend_cid }}
 
   frontend_admin:
     needs: resolve
