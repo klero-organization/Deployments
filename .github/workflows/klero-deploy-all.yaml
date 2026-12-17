@@ -15,7 +15,7 @@ env:
   # pattern as the individual service workflows. Leave blank to deploy that
   # repo's services at HEAD instead.
   BACKEND_COMMIT_ID: a63a2dc73086d40f48e99ef781d50e9788f21c26
-  FRONTEND_COMMIT_ID: 868897b1ee669b5c94d711e85e180768c4befa73
+  FRONTEND_COMMIT_ID: 390ddec0d5beb715a076e979db4b10ee305d977e
 
 on:
   push:

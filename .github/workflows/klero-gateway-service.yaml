@@ -20,7 +20,7 @@ on:
         type: string
 
 env:
-  COMMIT_ID: f15ca8e984cb8603bc936dacee8e830ea67495c0
+  COMMIT_ID: a63a2dc73086d40f48e99ef781d50e9788f21c26
   REPO: klero-organization/klero-backend
   SVC: klero-gateway-service
   CHART: klero-gateway-service
