@@ -2,7 +2,7 @@ name: klero s3 service deploy
 
 on:
   push:
-    branches: [klero]
+    branches: [klero-prod]
     paths:
       - '.github/workflows/klero-s3-service.yaml'
   workflow_dispatch:

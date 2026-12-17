@@ -2,7 +2,7 @@ name: klero gateway service deploy
 
 on:
   push:
-    branches: [klero]
+    branches: [klero-prod]
     paths:
       - '.github/workflows/klero-gateway-service.yaml'
   workflow_dispatch:

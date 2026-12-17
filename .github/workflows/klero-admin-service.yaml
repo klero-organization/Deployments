@@ -2,7 +2,7 @@ name: klero admin service deploy
 
 on:
   push:
-    branches: [klero]
+    branches: [klero-prod]
     paths:
       - '.github/workflows/klero-admin-service.yaml'
   workflow_dispatch:

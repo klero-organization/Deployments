@@ -2,7 +2,7 @@ name: klero auth service deploy
 
 on:
   push:
-    branches: [klero]
+    branches: [klero-prod]
     paths:
       - '.github/workflows/klero-auth-service.yaml'
   workflow_dispatch:

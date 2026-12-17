@@ -81,19 +81,19 @@ jobs:
     with:
       commit_id: ${{ needs.resolve.outputs.backend_cid }}
 
-  customer:
-    needs: eureka
-    uses: ./.github/workflows/klero-customer-service.yaml
-    secrets: inherit
-    with:
-      commit_id: ${{ needs.resolve.outputs.backend_cid }}
+  # customer: (disabled - only eureka, gateway, auth, admin, notify, s3, calcy, pg are deployed)
+  #   needs: eureka
+  #   uses: ./.github/workflows/klero-customer-service.yaml
+  #   secrets: inherit
+  #   with:
+  #     commit_id: ${{ needs.resolve.outputs.backend_cid }}
 
-  advisor:
-    needs: eureka
-    uses: ./.github/workflows/klero-advisor-service.yaml
-    secrets: inherit
-    with:
-      commit_id: ${{ needs.resolve.outputs.backend_cid }}
+  # advisor: (disabled)
+  #   needs: eureka
+  #   uses: ./.github/workflows/klero-advisor-service.yaml
+  #   secrets: inherit
+  #   with:
+  #     commit_id: ${{ needs.resolve.outputs.backend_cid }}
 
   notify:
     needs: eureka
@@ -109,12 +109,12 @@ jobs:
     with:
       commit_id: ${{ needs.resolve.outputs.backend_cid }}
 
-  financial_engine:
-    needs: eureka
-    uses: ./.github/workflows/klero-financial-engine-service.yaml
-    secrets: inherit
-    with:
-      commit_id: ${{ needs.resolve.outputs.backend_cid }}
+  # financial_engine: (disabled)
+  #   needs: eureka
+  #   uses: ./.github/workflows/klero-financial-engine-service.yaml
+  #   secrets: inherit
+  #   with:
+  #     commit_id: ${{ needs.resolve.outputs.backend_cid }}
 
   pg:
     needs: eureka
@@ -123,12 +123,12 @@ jobs:
     with:
       commit_id: ${{ needs.resolve.outputs.backend_cid }}
 
-  ai_assistant:
-    needs: eureka
-    uses: ./.github/workflows/klero-ai-assistant-service.yaml
-    secrets: inherit
-    with:
-      commit_id: ${{ needs.resolve.outputs.backend_cid }}
+  # ai_assistant: (disabled)
+  #   needs: eureka
+  #   uses: ./.github/workflows/klero-ai-assistant-service.yaml
+  #   secrets: inherit
+  #   with:
+  #     commit_id: ${{ needs.resolve.outputs.backend_cid }}
 
   calcy:
     needs: eureka
@@ -137,12 +137,12 @@ jobs:
     with:
       commit_id: ${{ needs.resolve.outputs.backend_cid }}
 
-  integration:
-    needs: eureka
-    uses: ./.github/workflows/klero-integration-service.yaml
-    secrets: inherit
-    with:
-      commit_id: ${{ needs.resolve.outputs.backend_cid }}
+  # integration: (disabled)
+  #   needs: eureka
+  #   uses: ./.github/workflows/klero-integration-service.yaml
+  #   secrets: inherit
+  #   with:
+  #     commit_id: ${{ needs.resolve.outputs.backend_cid }}
 
   # frontend_user: (disabled - only admin, web, and tools are deployed in prod)
   #   needs: resolve

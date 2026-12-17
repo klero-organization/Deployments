@@ -2,7 +2,7 @@ name: klero eureka service deploy
 
 on:
   push:
-    branches: [klero]
+    branches: [klero-prod]
     paths:
       - '.github/workflows/klero-eureka-service.yaml'
   workflow_dispatch:
