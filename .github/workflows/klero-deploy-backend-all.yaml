@@ -5,7 +5,7 @@ name: klero deploy all backend services
 # Leave commit_id blank to use env.BACKEND_COMMIT_ID (or HEAD if both are blank).
 
 env:
-  BACKEND_COMMIT_ID: c207b659eecee995be5c258fe71a1d487fe3bb92
+  BACKEND_COMMIT_ID: a63a2dc73086d40f48e99ef781d50e9788f21c26
 
 on:
   push:
