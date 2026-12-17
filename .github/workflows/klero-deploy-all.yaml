@@ -14,8 +14,8 @@ env:
   # full deploy of every service at these commits - same edit-and-push
   # pattern as the individual service workflows. Leave blank to deploy that
   # repo's services at HEAD instead.
-  BACKEND_COMMIT_ID: 3e90c58b379c58b8cdafd9ad74bdd6f2fee5ccce
-  FRONTEND_COMMIT_ID: dda23d06b962aca2a9937f490b20aabe08281c02
+  BACKEND_COMMIT_ID: a63a2dc73086d40f48e99ef781d50e9788f21c26
+  FRONTEND_COMMIT_ID: 3146fa33bc3b9559ea52dd9c546fbb3c3306960a
 
 on:
   push:
