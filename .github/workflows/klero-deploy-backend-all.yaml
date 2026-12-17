@@ -1,0 +1,87 @@
+name: klero deploy all backend services
+
+# Deploys all 8 active PROD backend services at one klero-backend commit.
+# Uses workflow_dispatch only so pushing this file does not auto-trigger a prod deploy.
+# Leave commit_id blank to use env.BACKEND_COMMIT_ID (or HEAD if both are blank).
+
+env:
+  BACKEND_COMMIT_ID: 3e90c58b379c58b8cdafd9ad74bdd6f2fee5ccce
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit_id:
+        description: "Commit SHA in klero-backend to deploy to ALL 8 backend services (blank = use env.BACKEND_COMMIT_ID)"
+        required: false
+        default: ""
+
+jobs:
+  resolve:
+    name: "Resolve target backend commit ID"
+    runs-on: ubuntu-latest
+    outputs:
+      backend_cid: ${{ steps.resolve.outputs.backend_cid }}
+    steps:
+      - name: Resolve backend commit id
+        id: resolve
+        run: |
+          BACKEND_CID="${{ inputs.commit_id }}"
+          BACKEND_CID="${BACKEND_CID:-${{ env.BACKEND_COMMIT_ID }}}"
+          echo "backend_cid=${BACKEND_CID}" >> $GITHUB_OUTPUT
+          echo "🎯 Backend commit: ${BACKEND_CID:-HEAD}"
+
+  eureka:
+    needs: resolve
+    uses: ./.github/workflows/klero-eureka-service.yaml
+    secrets: inherit
+    with:
+      commit_id: ${{ needs.resolve.outputs.backend_cid }}
+
+  gateway:
+    needs: eureka
+    uses: ./.github/workflows/klero-gateway-service.yaml
+    secrets: inherit
+    with:
+      commit_id: ${{ needs.resolve.outputs.backend_cid }}
+
+  auth:
+    needs: eureka
+    uses: ./.github/workflows/klero-auth-service.yaml
+    secrets: inherit
+    with:
+      commit_id: ${{ needs.resolve.outputs.backend_cid }}
+
+  admin:
+    needs: eureka
+    uses: ./.github/workflows/klero-admin-service.yaml
+    secrets: inherit
+    with:
+      commit_id: ${{ needs.resolve.outputs.backend_cid }}
+
+  notify:
+    needs: eureka
+    uses: ./.github/workflows/klero-notify-service.yaml
+    secrets: inherit
+    with:
+      commit_id: ${{ needs.resolve.outputs.backend_cid }}
+
+  s3:
+    needs: eureka
+    uses: ./.github/workflows/klero-s3-service.yaml
+    secrets: inherit
+    with:
+      commit_id: ${{ needs.resolve.outputs.backend_cid }}
+
+  pg:
+    needs: eureka
+    uses: ./.github/workflows/klero-pg-service.yaml
+    secrets: inherit
+    with:
+      commit_id: ${{ needs.resolve.outputs.backend_cid }}
+
+  calcy:
+    needs: eureka
+    uses: ./.github/workflows/klero-calcy-service.yaml
+    secrets: inherit
+    with:
+      commit_id: ${{ needs.resolve.outputs.backend_cid }}
