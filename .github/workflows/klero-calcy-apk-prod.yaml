@@ -22,7 +22,7 @@ on:
 
 env:
   # Target commit ID from klero-frontend (paste commit SHA here or pass via workflow_dispatch)
-  COMMIT_ID: 81b4dfc32d8d46fe2fbc57039d882687f3a6e2c9 
+  COMMIT_ID: 8d38ae578e7d14dbf4c260cd9486a3745a947af4 
   # Source repository
   REPO_FRONTEND: klero-organization/klero-frontend
   PROD_APK_DIR: "/home/ubuntu/klero-apks"
