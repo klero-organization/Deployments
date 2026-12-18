@@ -145,17 +145,22 @@ jobs:
 
           RUN npx expo export --platform web --clear
 
+          # Precompress Expo assets once. Keep originals for clients without gzip.
+          RUN find dist -type f \( -name '*.js' -o -name '*.css' -o -name '*.svg' -o -name '*.json' \) \
+              -size +1024c -exec gzip -9 -k '{}' \;
+
           FROM nginx:alpine
-          RUN printf 'server {\n    listen 80;\n    root /usr/share/nginx/html;\n    index index.html;\n    location /_expo/static/ {\n        add_header Cache-Control "public, max-age=31536000, immutable";\n        try_files $uri =404;\n    }\n    location / {\n        add_header Cache-Control "no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0";\n        expires off;\n        try_files $uri $uri/ /index.html;\n    }\n}\n' > /etc/nginx/conf.d/default.conf
+          RUN printf 'server {\n    listen 80;\n    root /usr/share/nginx/html;\n    index index.html;\n    gzip on;\n    gzip_static on;\n    gzip_vary on;\n    gzip_proxied any;\n    gzip_min_length 1024;\n    gzip_comp_level 5;\n    gzip_types application/javascript text/javascript text/css application/json image/svg+xml application/wasm;\n    location /_expo/static/ {\n        add_header Cache-Control "public, max-age=31536000, immutable";\n        try_files $uri =404;\n    }\n    location / {\n        add_header Cache-Control "no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0";\n        expires off;\n        try_files $uri $uri/ /index.html;\n    }\n}\n' > /etc/nginx/conf.d/default.conf
           COPY --from=builder /app/dist /usr/share/nginx/html
+          RUN nginx -t
           EXPOSE 80
           CMD ["nginx", "-g", "daemon off;"]
           DOCKERFILE
 
           docker buildx build --no-cache --platform linux/amd64 \
-            -t ${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${{ env.SVC }}-prod \
+            -t ${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${{ env.SVC }}-prod-${{ github.run_id }}-${{ github.run_attempt }} \
             --push -f Dockerfile.calcy-web .
-          echo "✅ Pushed: ${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${{ env.SVC }}-prod"
+          echo "✅ Pushed: ${{ env.DOCKER_IMAGE_REPO }}:${SHA4}-${{ env.SVC }}-prod-${{ github.run_id }}-${{ github.run_attempt }}"
 
       - name: Set up SSH
         env:
@@ -186,8 +191,23 @@ jobs:
             cd ~/klero
             helm upgrade --install ${{ env.RELEASE }} helmcharts/${{ env.CHART }} \
               -n klero \
-              --set image.tag="${SHA4}-${{ env.SVC }}-prod" \
+              --set image.tag="${SHA4}-${{ env.SVC }}-prod-${{ github.run_id }}-${{ github.run_attempt }}" \
               --wait --timeout=5m
             echo "🔍 Pod status:"
             kubectl get pods -n klero -l app=${{ env.CHART }} -o wide
           EOSSH
+
+      - name: Verify gzip on the public Expo bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=https://tools.klero.in
+          curl -fsS --retry 3 --max-time 30 "$base/" -o "$RUNNER_TEMP/tools.html"
+          bundle=$(grep -oE '/_expo/static/js/web/[^" ]+\.js' "$RUNNER_TEMP/tools.html" | sed -n '1p')
+          test -n "$bundle"
+          curl -fsS --retry 3 --max-time 90 -H 'Accept-Encoding: gzip' \
+            -D "$RUNNER_TEMP/tools.headers" -o "$RUNNER_TEMP/tools.js.gz" "$base$bundle"
+          grep -Ei '^content-encoding:[[:space:]]*gzip[[:space:]]*$' "$RUNNER_TEMP/tools.headers"
+          gzip -t "$RUNNER_TEMP/tools.js.gz"
+          gzip -l "$RUNNER_TEMP/tools.js.gz"
+
