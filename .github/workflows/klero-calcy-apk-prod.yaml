@@ -90,7 +90,8 @@ jobs:
       - name: 📝 Configure Environment (.env) from Secret
         working-directory: klero-frontend/klero-calcy
         env:
-          CALCY_ENV: ${{ secrets['klero-calcy-apk-prod'] || secrets.KLERO_CALCY_APK_PROD || secrets.KLERO_CALCY_PROD || secrets.KLERO_CALCY_WEB_DEV }}
+          CALCY_ENV: ${{ secrets['klero-calcy-apk-prod'] || secrets.KLERO_CALCY_APK_PROD || secrets.KLERO_CALCY_PROD || secrets.KLERO_CALCY_WEB_QA }}
+          # secrets.KLERO_CALCY_WEB_DEV  ||
         run: |
           if [ -z "$CALCY_ENV" ]; then
             echo "❌ ERROR: Secret 'KLERO_CALCY_APK_PROD' / 'KLERO_CALCY_WEB_DEV' is empty or not found in GitHub Secrets!"
