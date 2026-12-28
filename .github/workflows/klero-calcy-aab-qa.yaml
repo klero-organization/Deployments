@@ -1,0 +1,219 @@
+name: "📦 Klero Calcy AAB - Build QA"
+
+on:
+  push:
+    branches: [klero-qa]
+    paths:
+      - '.github/workflows/klero-calcy-aab-qa.yaml'
+  workflow_dispatch:
+    inputs:
+      commit_id:
+        description: "Target commit ID from klero-frontend qa_1.2 (leave blank for latest qa_1.2 HEAD)"
+        required: false
+        default: ""
+      build_type:
+        description: "AAB Build Type (release or debug)"
+        required: true
+        default: "release"
+        type: choice
+        options:
+          - release
+          - debug
+
+env:
+  # Leave blank to build latest qa_1.2 HEAD, or paste a specific commit SHA
+  COMMIT_ID: ""
+  REPO_FRONTEND: klero-organization/klero-frontend
+  QA_AAB_DIR: "/home/ubuntu/klero-aabs"
+  SSH_PORT: 22
+
+jobs:
+  build_aab:
+    name: "🔨 Build Calcy QA AAB"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Resolve Effective Commit ID
+        id: resolve_commit
+        run: |
+          INPUT_CID="${{ github.event.inputs.commit_id }}"
+          ENV_CID="${{ env.COMMIT_ID }}"
+          EFFECTIVE="${INPUT_CID:-$ENV_CID}"
+          echo "EFFECTIVE_COMMIT_ID=${EFFECTIVE}" >> $GITHUB_OUTPUT
+          echo "🎯 Target Commit ID: ${EFFECTIVE:-latest qa_1.2 HEAD}"
+
+      - name: 📥 Checkout klero-frontend (qa_1.2)
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.REPO_FRONTEND }}
+          ref: qa_1.2
+          token: ${{ secrets.KLERO_PAT_FOR_FETCH || secrets.KLERO_PAT || secrets.ZOY_PAT_FOR_FETCH_SC || secrets.GITHUB_TOKEN }}
+          fetch-depth: 0
+          path: klero-frontend
+
+      - name: Reset to COMMIT_ID (if specified)
+        working-directory: klero-frontend
+        env:
+          TARGET_CID: ${{ steps.resolve_commit.outputs.EFFECTIVE_COMMIT_ID }}
+        run: |
+          git fetch --all
+          if [ -n "$TARGET_CID" ]; then
+            git checkout "$TARGET_CID" || (
+              BRANCH=$(git branch -r --contains "$TARGET_CID" | grep -v '\->' | head -n 1 | sed 's/origin\///' | tr -d ' ')
+              [ -z "$BRANCH" ] && echo "❌ Commit $TARGET_CID not found" && exit 1
+              git checkout "$BRANCH" && git reset --hard "$TARGET_CID"
+            )
+          fi
+          echo "✅ Checked out commit: $(git rev-parse HEAD)"
+
+      - name: 🏷️ Set version tag (First 4 digits of commit)
+        id: tag
+        working-directory: klero-frontend
+        run: |
+          SHA4=$(git rev-parse HEAD | cut -c1-4)
+          echo "SHA4=${SHA4}" >> $GITHUB_OUTPUT
+          echo "🏷️ Build Tag SHA4: ${SHA4}"
+
+      - name: ☕ Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: 📦 Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: 🤖 Accept Android SDK Licenses
+        run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
+
+      - name: 📝 Configure Environment (.env) from Secret
+        working-directory: klero-frontend/klero-calcy
+        env:
+          CALCY_ENV: ${{ secrets.KLERO_CALCY_AAB_QA || secrets['klero-calcy-aab-qa'] || secrets.KLERO_CALCY_WEB_QA || secrets['klero-calcy-web-qa'] || secrets.KLERO_CALCY_QA }}
+        run: |
+          if [ -z "$CALCY_ENV" ]; then
+            echo "❌ ERROR: Secret 'KLERO_CALCY_AAB_QA' / 'KLERO_CALCY_WEB_QA' is empty or not found in GitHub Secrets!"
+            exit 1
+          fi
+          echo "✅ Injecting secret into .env file..."
+          echo "$CALCY_ENV" | tr -d '\r' > .env
+          echo "📄 .env file successfully created from secret (lines: $(wc -l < .env))"
+
+      - name: 🔧 Install klero-calcy Dependencies
+        working-directory: klero-frontend/klero-calcy
+        run: |
+          set -e
+
+          # Ensure android package & versionCode exist in app.json
+          node -e '
+            const fs = require("fs");
+            const appPath = "./app.json";
+            const app = JSON.parse(fs.readFileSync(appPath, "utf8"));
+            app.expo = app.expo || {};
+            app.expo.android = app.expo.android || {};
+            if (!app.expo.android.package) app.expo.android.package = "com.klero.calcy";
+            if (!app.expo.android.versionCode) app.expo.android.versionCode = 1;
+            fs.writeFileSync(appPath, JSON.stringify(app, null, 2));
+            console.log("✅ android.package:", app.expo.android.package);
+          '
+
+          rm -f package-lock.json
+          npm install --legacy-peer-deps --no-audit --no-fund
+          npm install tailwindcss@3.4.17 --save-exact --no-audit --no-fund
+          echo "✅ klero-calcy dependencies installed"
+
+      - name: 🛠️ Prebuild Native Android Project
+        working-directory: klero-frontend/klero-calcy
+        env:
+          NODE_PATH: ${{ github.workspace }}/klero-frontend/klero-calcy/node_modules:${{ github.workspace }}/klero-frontend/node_modules
+        run: |
+          npx expo prebuild --platform android --clean --no-install
+
+          # Guarantee splashscreen_logo drawable exists
+          DRAWABLE_DIR="android/app/src/main/res/drawable"
+          mkdir -p "$DRAWABLE_DIR"
+          if [ ! -f "$DRAWABLE_DIR/splashscreen_logo.png" ] && [ ! -f "$DRAWABLE_DIR/splashscreen_logo.xml" ]; then
+            echo '<?xml version="1.0" encoding="utf-8"?><vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="200dp" android:height="200dp" android:viewportWidth="200" android:viewportHeight="200"></vector>' > "$DRAWABLE_DIR/splashscreen_logo.xml"
+            echo "✅ Created fallback splashscreen_logo.xml"
+          else
+            echo "✅ splashscreen_logo drawable already exists"
+          fi
+
+      - name: 🚀 Compile AAB with Gradle
+        id: bundle
+        working-directory: klero-frontend/klero-calcy/android
+        env:
+          BUILD_TYPE: ${{ github.event.inputs.build_type || 'release' }}
+          SHA4: ${{ steps.tag.outputs.SHA4 }}
+          NODE_PATH: ${{ github.workspace }}/klero-frontend/klero-calcy/node_modules:${{ github.workspace }}/klero-frontend/node_modules
+        run: |
+          chmod +x gradlew
+
+          printf "\norg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m\n" >> gradle.properties
+          printf "org.gradle.parallel=true\n" >> gradle.properties
+          printf "reactNativeArchitectures=arm64-v8a,armeabi-v7a\n" >> gradle.properties
+          echo "📄 Tail of gradle.properties:"
+          tail -n 10 gradle.properties
+
+          GRADLE_FLAGS="-PreactNativeArchitectures=arm64-v8a,armeabi-v7a --parallel --no-daemon --stacktrace --info"
+          if [ "$BUILD_TYPE" = "release" ]; then
+            ./gradlew bundleRelease $GRADLE_FLAGS
+            RAW_AAB=$(find app/build/outputs/bundle/release -name "*.aab" | head -n 1)
+          else
+            ./gradlew bundleDebug $GRADLE_FLAGS
+            RAW_AAB=$(find app/build/outputs/bundle/debug -name "*.aab" | head -n 1)
+          fi
+
+          if [ -z "$RAW_AAB" ] || [ ! -f "$RAW_AAB" ]; then
+            echo "❌ AAB build output not found!"
+            exit 1
+          fi
+
+          FINAL_AAB_NAME="klero-calcy-qa-${SHA4}-${BUILD_TYPE}.aab"
+          cp "$RAW_AAB" "$GITHUB_WORKSPACE/$FINAL_AAB_NAME"
+          echo "AAB_NAME=${FINAL_AAB_NAME}" >> $GITHUB_OUTPUT
+          echo "✅ Built AAB: ${FINAL_AAB_NAME}"
+          ls -lh "$GITHUB_WORKSPACE/$FINAL_AAB_NAME"
+
+      - name: 📤 Upload AAB Artifact to GitHub Actions
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.bundle.outputs.AAB_NAME }}
+          path: ${{ github.workspace }}/${{ steps.bundle.outputs.AAB_NAME }}
+          retention-days: 14
+
+      - name: 📦 Transfer AAB to QA Server (if SSH configured)
+        env:
+          AAB_NAME: ${{ steps.bundle.outputs.AAB_NAME }}
+          QA_DIR: ${{ env.QA_AAB_DIR }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY_ZOY_QA || secrets.SSH_PRIVATE_KEY || secrets.SSH_PRIVATE_KEY_EXCHEK_PREPROD }}
+          SSH_HOST: ${{ secrets.SSH_HOST_ZOY_QA || secrets.SSH_HOST || secrets.SSH_HOST_EXCHEK_PREPROD }}
+          SSH_USERNAME: ${{ secrets.SSH_USERNAME_ZOY_QA || secrets.SSH_USERNAME || secrets.SSH_USERNAME_EXCHEK_PREPROD }}
+        run: |
+          if [ -z "$SSH_HOST" ] || [ -z "$SSH_PRIVATE_KEY" ] || [ -z "$SSH_USERNAME" ]; then
+            echo "ℹ️ SSH secrets not set; skipping QA server SCP (download AAB from GitHub Actions Artifacts)."
+            exit 0
+          fi
+          mkdir -p ~/.ssh
+          echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -p ${{ env.SSH_PORT }} -H "$SSH_HOST" >> ~/.ssh/known_hosts
+          cat > ~/.ssh/config << EOF
+          Host target
+            HostName $SSH_HOST
+            User $SSH_USERNAME
+            Port ${{ env.SSH_PORT }}
+            IdentityFile ~/.ssh/id_rsa
+            StrictHostKeyChecking yes
+            ServerAliveInterval 30
+            ServerAliveCountMax 20
+          EOF
+
+          ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=20 target "mkdir -p ${QA_DIR}"
+          scp "$GITHUB_WORKSPACE/${AAB_NAME}" target:${QA_DIR}/${AAB_NAME}
+          ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=20 target bash -s << EOSSH
+            cd "${QA_DIR}"
+            ln -sf "${AAB_NAME}" "klero-calcy-qa-latest.aab"
+            ls -lh "${QA_DIR}"
+          EOSSH
