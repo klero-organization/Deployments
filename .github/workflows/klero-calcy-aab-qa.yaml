@@ -228,6 +228,15 @@ jobs:
 
           if [ "$BUILD_TYPE" = "release" ]; then
             echo "🔐 Verifying AAB release signature..."
+            if jarsigner -verify -verbose -certs "$RAW_AAB" | grep -q "CN=Android Debug"; then
+              echo "⚠️ Gradle signed with Android Debug; stripping debug signature and signing with release.jks via jarsigner..."
+              zip -d "$RAW_AAB" "META-INF/*.SF" "META-INF/*.RSA" "META-INF/*.DSA" "META-INF/*.EC" "META-INF/MANIFEST.MF" || true
+              jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA-256 \
+                -keystore app/release.jks \
+                -storepass "$ANDROID_KEYSTORE_PASSWORD" \
+                -keypass "$ANDROID_KEY_PASSWORD" \
+                "$RAW_AAB" "$ANDROID_KEY_ALIAS"
+            fi
             jarsigner -verify -verbose -certs "$RAW_AAB" | grep -E "CN=|jar verified" | head -n 10
             if jarsigner -verify -verbose -certs "$RAW_AAB" | grep -q "CN=Android Debug"; then
               echo "❌ ERROR: AAB is still signed with Android Debug key!"
