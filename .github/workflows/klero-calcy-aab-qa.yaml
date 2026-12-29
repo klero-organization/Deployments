@@ -156,25 +156,52 @@ jobs:
 
           if [ "$BUILD_TYPE" = "release" ]; then
             if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
-              echo "❌ ERROR: Missing Android release signing secrets (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD)!"
+              echo "❌ ERROR: Missing Android release signing secrets!"
               exit 1
             fi
             echo "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n' | base64 -d > app/release.jks
             node -e '
               const fs = require("fs");
-              const p = "app/build.gradle";
-              let g = fs.readFileSync(p, "utf8");
-              if (!g.includes("signingConfigs.release")) {
+              if (fs.existsSync("app/build.gradle.kts")) {
+                const p = "app/build.gradle.kts";
+                let g = fs.readFileSync(p, "utf8");
+                if (!g.includes("create(\"release\")")) {
+                  g = g.replace(
+                    /signingConfigs\s*\{/,
+                    `signingConfigs {\n        create("release") {\n            storeFile = file("release.jks")\n            storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")\n            keyAlias = System.getenv("ANDROID_KEY_ALIAS")\n            keyPassword = System.getenv("ANDROID_KEY_PASSWORD")\n        }`
+                  );
+                }
                 g = g.replace(
-                  /signingConfigs\s*\{/,
-                  `signingConfigs {\n        release {\n            storeFile file("release.jks")\n            storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")\n            keyAlias System.getenv("ANDROID_KEY_ALIAS")\n            keyPassword System.getenv("ANDROID_KEY_PASSWORD")\n        }`
+                  /(release\s*\{[\s\S]*?)signingConfig\s*=\s*signingConfigs\.getByName\("debug"\)/,
+                  "$1signingConfig = signingConfigs.getByName(\"release\")"
                 );
+                fs.writeFileSync(p, g);
+                console.log("✅ Patched app/build.gradle.kts:");
+                console.log(g.match(/signingConfigs[\s\S]{0,600}/)?.[0] || "");
+                console.log(g.match(/buildTypes[\s\S]{0,600}/)?.[0] || "");
+                if (!g.includes("getByName(\"release\")")) {
+                  throw new Error("Failed to set release signingConfig in app/build.gradle.kts");
+                }
+              } else {
+                const p = "app/build.gradle";
+                let g = fs.readFileSync(p, "utf8");
+                if (!g.includes("signingConfigs.release")) {
+                  g = g.replace(
+                    /signingConfigs\s*\{/,
+                    `signingConfigs {\n        release {\n            storeFile file("release.jks")\n            storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")\n            keyAlias System.getenv("ANDROID_KEY_ALIAS")\n            keyPassword System.getenv("ANDROID_KEY_PASSWORD")\n        }`
+                  );
+                }
                 g = g.replace(
                   /(release\s*\{[\s\S]*?)signingConfig\s+signingConfigs\.debug/,
                   "$1signingConfig signingConfigs.release"
                 );
                 fs.writeFileSync(p, g);
-                console.log("✅ Configured release signing in app/build.gradle");
+                console.log("✅ Patched app/build.gradle:");
+                console.log(g.match(/signingConfigs[\s\S]{0,600}/)?.[0] || "");
+                console.log(g.match(/buildTypes[\s\S]{0,600}/)?.[0] || "");
+                if (!g.includes("signingConfig signingConfigs.release")) {
+                  throw new Error("Failed to set release signingConfig in app/build.gradle");
+                }
               }
             '
           fi
@@ -197,6 +224,15 @@ jobs:
           if [ -z "$RAW_AAB" ] || [ ! -f "$RAW_AAB" ]; then
             echo "❌ AAB build output not found!"
             exit 1
+          fi
+
+          if [ "$BUILD_TYPE" = "release" ]; then
+            echo "🔐 Verifying AAB release signature..."
+            jarsigner -verify -verbose -certs "$RAW_AAB" | grep -E "CN=|jar verified" | head -n 10
+            if jarsigner -verify -verbose -certs "$RAW_AAB" | grep -q "CN=Android Debug"; then
+              echo "❌ ERROR: AAB is still signed with Android Debug key!"
+              exit 1
+            fi
           fi
 
           FINAL_AAB_NAME="klero-calcy-qa-${SHA4}-${BUILD_TYPE}.aab"
