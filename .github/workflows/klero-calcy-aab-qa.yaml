@@ -147,8 +147,37 @@ jobs:
           BUILD_TYPE: ${{ github.event.inputs.build_type || 'release' }}
           SHA4: ${{ steps.tag.outputs.SHA4 }}
           NODE_PATH: ${{ github.workspace }}/klero-frontend/klero-calcy/node_modules:${{ github.workspace }}/klero-frontend/node_modules
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS || 'klero-calcy' }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           chmod +x gradlew
+
+          if [ "$BUILD_TYPE" = "release" ]; then
+            if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
+              echo "❌ ERROR: Missing Android release signing secrets (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD)!"
+              exit 1
+            fi
+            echo "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n' | base64 -d > app/release.jks
+            node -e '
+              const fs = require("fs");
+              const p = "app/build.gradle";
+              let g = fs.readFileSync(p, "utf8");
+              if (!g.includes("signingConfigs.release")) {
+                g = g.replace(
+                  /signingConfigs\s*\{/,
+                  `signingConfigs {\n        release {\n            storeFile file("release.jks")\n            storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")\n            keyAlias System.getenv("ANDROID_KEY_ALIAS")\n            keyPassword System.getenv("ANDROID_KEY_PASSWORD")\n        }`
+                );
+                g = g.replace(
+                  /(release\s*\{[\s\S]*?)signingConfig\s+signingConfigs\.debug/,
+                  "$1signingConfig signingConfigs.release"
+                );
+                fs.writeFileSync(p, g);
+                console.log("✅ Configured release signing in app/build.gradle");
+              }
+            '
+          fi
 
           printf "\norg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m\n" >> gradle.properties
           printf "org.gradle.parallel=true\n" >> gradle.properties
