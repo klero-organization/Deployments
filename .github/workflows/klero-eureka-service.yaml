@@ -20,7 +20,7 @@ on:
         type: string
 
 env:
-  COMMIT_ID: a63a2dc73086d40f48e99ef781d50e9788f21c26
+  COMMIT_ID: 9480c06885c203f6b335013c84a809597358586f
   REPO: klero-organization/klero-backend
   SVC: klero-eukea-service
   CHART: klero-eukea-service
